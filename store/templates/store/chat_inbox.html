@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Staff Inbox — Kiwi.com{% endblock %}
+
+{% block extra_head %}
+<style>
+    .inbox-shell { display: flex; justify-content: center; padding: 110px 20px 40px; flex: 1; background: #f5f7f9; }
+    .inbox-box { background: #fff; width: 100%; max-width: 1100px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.08); display: flex; flex-direction: column; height: calc(100vh - 170px); }
+    .inbox-head { padding: 20px 24px; background: #008b7d; color: #fff; }
+    .conv { display: flex; gap: 16px; padding: 16px 24px; border-bottom: 1px solid #f0f0f0; text-decoration: none; color: inherit; }
+    .conv.unread { background: #f0fdf4; }
+    .conv .av { width: 48px; height: 48px; border-radius: 50%; background: #e6f5f2; color: #008b7d; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inbox-shell">
+    <div class="inbox-box">
+        <div class="inbox-head"><h1>Chat Inbox</h1></div>
+        <div style="flex:1; overflow-y: auto;">
+            {% for c in conversations %}
+            <a class="conv {% if c.staff_unread %}unread{% endif %}" href="{% url 'chat_staff_thread' c.pk %}">
+                <div class="av">{{ c

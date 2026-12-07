@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chat with us — Kiwi.com{% endblock %}
+
+{% block extra_head %}
+<style>
+    .chat-shell { display: flex; justify-content: center; padding: 100px 20px 40px; flex: 1; background-color: #e6f5f2; }
+    .chat-box { background: #fff; width: 100%; max-width: 780px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.08); display: flex; flex-direction: column; overflow: hidden; height: calc(100vh - 240px); min-height: 480px; }
+    .chat-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; background: #008b7d; color: #fff; }
+    .chat-head .av { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #008b7d; font-size: 16px; }
+    .chat-log { flex: 1; overflow-y: auto; padding: 20px; background: #f8f9fa; display: flex; flex-direction: column; gap: 12px; }
+    .msg { max-width: 80%; padding: 12px 16px; border-radius: 8px; font-size: 15px; line-height: 1.45; }
+    .msg.staff { align-self: flex-start; background: #fff; color: #333; border: 1px solid #e5e7eb; }
+    .msg.customer { align-self: flex-end; background: #008b7d; color: #fff; }
+    .chat-input-row { display: flex; gap: 8px; padding: 16px; align-items: flex-end; background: #fff; border-top: 1px solid #e5e7eb; }
+    .chat-input-row textarea { flex: 1; resize: none; padding: 12px 16px; border-radius: 20px; border: 1px solid #d1d5db; font-size: 16px; min-height: 44px; outline: none; }
+    .chat-input-row .send-btn { border: none; background: #008b7d; color: #fff; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-shell">
+    <div class="chat-box">
+        <div class="chat-head">
+            <div class="av">K</div>
+            <div><b>Kiwi Support</b><br><small style="color: #c2e5df;">We typically reply within a few hours</small></div>
+        </div>
+        <div class="chat-log" id="chat-log"></div>
+        <form class="chat-input-row" id="chat-form">
+            <textarea name="body" id="chat-body" rows="1" placeholder="Type a message…"></textarea>
+            <button type="submit" class="send-btn">➤</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const form = document.getElementById('chat-form');
+    const log = document.getElementById('chat-log');
+    const bodyInput = document.getElementById('chat-body');
+    const csrf = "{{ csrf_token }}";
+    let lastId = 0;
+
+    async function poll() {
+        const r = await fetch(`{% url 'chat_customer_messages' %}?since=${lastId}`);
+        const d = await r.json();
+        if (d.ok && d.messages.length) {
+            d.messages.forEach(m => {
+                lastId = Math.max(lastId, m.id);
+                const div = document.createElement('div');
+                div.className = 'msg ' + (m.sender === 'customer' ? 'customer' : 'staff');
+                div.textContent = m.body;
+                log.appendChild(div);
+            });
+            log.scrollTop = log.scrollHeight;
+        }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = bodyInput.value.trim();
+        if (!body) return;
+        bodyInput.value = '';
+        const fd = new FormData();
+        fd.append('body', body);
+        await fetch("{% url 'chat_customer_send' %}", { method: 'POST', headers: {'X-CSRFToken': csrf}, body: fd });
+        await poll();
+    });
+
+    poll(); setInterval(poll, 1500);
+</script>
+{% endblock %}

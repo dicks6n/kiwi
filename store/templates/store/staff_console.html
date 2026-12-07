@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Staff Console — Kiwi.com{% endblock %}
+
+{% block extra_head %}
+<style>
+    .console-shell { max-width: 1400px; margin: 0 auto; padding: 120px 32px 60px; }
+    .console-header { display: flex; justify-content: space-between; padding: 20px 24px; background: #ffffff; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+    .card { background: #ffffff; border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e5e7eb; }
+    .card h2 { margin: 0 0 16px; font-size: 14px; text-transform: uppercase; color: #1a202c; font-weight: 700; }
+    .dial-row { display: flex; gap: 12px; }
+    .dial-row input { flex: 1; padding: 14px 16px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 15px; outline: none; }
+    .btn-call { padding: 14px 24px; border: none; border-radius: 4px; background: #008b7d; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .list { list-style: none; padding: 0; margin: 0; }
+    .claim-row { display: grid; grid-template-columns: 140px 1fr auto auto; gap: 16px; align-items: center; padding: 16px; border-radius: 6px; border: 1px solid #f0f0f0; margin-bottom: 8px; background: #fcfcfc; }
+    .claim-row .id { font-weight: 700; color: #008b7d; font-size: 14px; }
+    .claim-row .btn-call { padding: 8px 16px; font-size: 13px; }
+    .callbar { position: fixed; bottom: 24px; right: 24px; width: 340px; background: #008b7d; border-radius: 12px; padding: 24px; color: #fff; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.4); z-index: 200; }
+    .callbar .avatar { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.15); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .round { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 22px; cursor: pointer; background: rgba(255,255,255,0.15); color: #fff; }
+    .round.btn-end { background: #dc2626; }
+    .hidden { display: none !important; }
+</style>
+{% endblock %}
+
+{% block hero %}{% endblock %}
+
+{% block content %}
+<div class="console-shell">
+    <div class="console-header">
+        <div style="font-size: 18px; font-weight: 700; color: #008b7d;">Kiwi.com — Call Center</div>
+    </div>
+
+    <div class="card">
+        <h2>📞 Dial a claim</h2>
+        <form id="dial-form" class="dial-row">
+            <input id="dial-claim" type="text" placeholder="Type a claim ID (e.g. KW-A1B2C3)...">
+            <button class="btn-call" type="submit">Call</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>📋 Claims</h2>
+        <ul class="list" id="claims-list">
+        {% for c in claims %}
+            <li class="claim-row">
+                <span class="id">{{ c.claim_id }}</span>
+                <span>{{ c.fullname|default:"Guest" }}</span>
+                <span>{{ c.get_status_display }}</span>
+                <button class="btn-call js-call" data-claim="{{ c.claim_id }}" data-name="{{ c.fullname|default:'Guest' }}">📞 Call</button>
+            </li>
+        {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<div class="callbar hidden" id="callbar">
+    <div class="avatar">👤</div>
+    <div class="who" id="cb-who">Customer</div>
+    <div class="status" id="cb-status">Idle</div>
+    <div style="margin: 16px 0; display: flex; justify-content: center; gap: 16px;">
+        <button class="round" id="cb-mute">🎙️</button>
+        <button class="round btn-end" id="cb-end">✖</button>
+    </div>
+</div>
+{% endblock %}
