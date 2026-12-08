@@ -20,7 +20,10 @@
     .callbar .avatar { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,0.15); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
     .round { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 22px; cursor: pointer; background: rgba(255,255,255,0.15); color: #fff; }
     .round.btn-end { background: #dc2626; }
+    .round.btn-answer { background: #16a34a; }
     .hidden { display: none !important; }
+    .callbar.ringing { animation: cb-pulse 1.2s ease-in-out infinite; }
+    @keyframes cb-pulse { 0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.4); } 50% { box-shadow: 0 20px 70px rgba(22,163,74,0.55); } }
 </style>
 {% endblock %}
 
@@ -60,8 +63,93 @@
     <div class="who" id="cb-who">Customer</div>
     <div class="status" id="cb-status">Idle</div>
     <div style="margin: 16px 0; display: flex; justify-content: center; gap: 16px;">
-        <button class="round" id="cb-mute">🎙️</button>
+        <button class="round hidden" id="cb-answer">✅</button>
+        <button class="round hidden" id="cb-mute">🎙️</button>
         <button class="round btn-end" id="cb-end">✖</button>
     </div>
 </div>
+
+<script src="{% static 'calls/callcenter.js' %}"></script>
+<script>
+(function () {
+    const csrf = "{{ csrf_token }}";
+    const callbar  = document.getElementById('callbar');
+    const cbWho    = document.getElementById('cb-who');
+    const cbStatus = document.getElementById('cb-status');
+    const cbMute   = document.getElementById('cb-mute');
+    const cbAnswer = document.getElementById('cb-answer');
+    const cbEnd    = document.getElementById('cb-end');
+
+    function withId(tmpl, id) { return tmpl.replace('999999', id); }
+    const urlTemplates = {
+        detail: "{% url 'call_detail' 999999 %}",
+        answer: "{% url 'answer_call' 999999 %}",
+        end:    "{% url 'end_call' 999999 %}",
+    };
+
+    const cc = new CallCenter({
+        side: 'agent',
+        urls: {
+            start:    "{% url 'start_call' %}",
+            incoming: "{% url 'incoming_calls' %}",
+            detail: (id) => withId(urlTemplates.detail, id),
+            answer: (id) => withId(urlTemplates.answer, id),
+            end:    (id) => withId(urlTemplates.end, id),
+        },
+        onState: (state, info) => {
+            if (state === 'idle') {
+                callbar.classList.add('hidden');
+                callbar.classList.remove('ringing');
+                return;
+            }
+            callbar.classList.remove('hidden');
+            callbar.classList.remove('ringing');
+            cbAnswer.classList.add('hidden');
+            cbMute.classList.remove('hidden');
+            if (state === 'calling') cbStatus.textContent = 'Calling…';
+            else if (state === 'connecting') cbStatus.textContent = 'Connecting…';
+            else if (state === 'reconnecting') cbStatus.textContent = 'Reconnecting…';
+            else if (state === 'active') cbStatus.textContent = '00:00';
+            else if (state === 'ended') {
+                cbStatus.textContent = info && info.reason ? info.reason : 'Call ended';
+                setTimeout(() => callbar.classList.add('hidden'), 1500);
+            }
+        },
+        onIncoming: (incoming) => {
+            if (!incoming) return;
+            callbar.classList.remove('hidden');
+            callbar.classList.add('ringing');
+            cbWho.textContent = incoming.customer_name || 'Customer';
+            cbStatus.textContent = 'Incoming call…';
+            cbMute.classList.add('hidden');
+            cbAnswer.classList.remove('hidden');
+        },
+        onTimer: (formatted) => { cbStatus.textContent = formatted; },
+        onError: (msg) => { alert(msg); },
+    });
+
+    cc.startIncomingPolling();
+    cbMute.addEventListener('click', () => {
+        const muted = cc.toggleMute();
+        cbMute.textContent = muted ? '🔇' : '🎙️';
+    });
+    cbAnswer.addEventListener('click', () => cc.answer());
+    cbEnd.addEventListener('click', () => cc.hangup());
+
+    document.getElementById('dial-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const claimId = document.getElementById('dial-claim').value.trim();
+        if (!claimId) return;
+        cbWho.textContent = claimId;
+        cc.dial({ claim_id: claimId.toUpperCase() });
+    });
+
+    document.getElementById('claims-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.js-call');
+        if (!btn) return;
+        cbWho.textContent = btn.dataset.name || btn.dataset.claim;
+        cc.dial({ claim_id: btn.dataset.claim });
+    });
+})();
+</script>
 {% endblock %}
