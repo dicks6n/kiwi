@@ -93,11 +93,28 @@ DATABASES = {
 }
 
 
-# WebRTC ICE servers. STUN is enough on most networks; add a TURN server
-# (e.g. coturn) for users behind strict/corporate NATs so calls never fail to connect.
+# WebRTC ICE servers. STUN alone fails whenever either side is behind a
+# symmetric/carrier-grade NAT — which is normal for phones on mobile data —
+# so a TURN relay is required for reliable phone-to-phone (or phone-to-desktop
+# across different networks) calling, not just an optional extra.
+#
+# The entries below use Open Relay Project's free public TURN service
+# (https://www.metered.ca/tools/openrelay/) so calling works out of the box.
+# It's rate-limited and fine for low-volume support use, but for production
+# traffic replace these with your own TURN credentials (Twilio NTS, Xirsys,
+# metered.ca paid plan, or a self-hosted coturn), overriding via the
+# TURN_USERNAME / TURN_CREDENTIAL env vars or by editing this list directly.
 WEBRTC_ICE_SERVERS = [
     {'urls': ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']},
-    # {'urls': 'turn:turn.example.com:3478', 'username': 'user', 'credential': 'pass'},
+    {
+        'urls': [
+            'turn:openrelay.metered.ca:80',
+            'turn:openrelay.metered.ca:443',
+            'turn:openrelay.metered.ca:443?transport=tcp',
+        ],
+        'username': os.environ.get('TURN_USERNAME', 'openrelayproject'),
+        'credential': os.environ.get('TURN_CREDENTIAL', 'openrelayproject'),
+    },
 ]
 
 # Seconds a call may ring before it is marked as missed.

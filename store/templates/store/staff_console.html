@@ -21,9 +21,33 @@
     .round { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 22px; cursor: pointer; background: rgba(255,255,255,0.15); color: #fff; }
     .round.btn-end { background: #dc2626; }
     .round.btn-answer { background: #16a34a; }
+    .round.btn-screen.sharing { background: #16a34a; }
     .hidden { display: none !important; }
     .callbar.ringing { animation: cb-pulse 1.2s ease-in-out infinite; }
     @keyframes cb-pulse { 0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.4); } 50% { box-shadow: 0 20px 70px rgba(22,163,74,0.55); } }
+
+    /* Screen share overlay — WhatsApp-style: full view while sharing,
+       tap the corner button to shrink to a floating thumbnail. */
+    .screen-overlay {
+        position: fixed; inset: 0; background: #000; z-index: 300;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .screen-overlay video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    .screen-overlay .so-bar {
+        position: absolute; top: 0; left: 0; right: 0; padding: 14px 20px;
+        display: flex; justify-content: space-between; align-items: center;
+        background: linear-gradient(rgba(0,0,0,.6), transparent); color: #fff; font-size: 14px;
+    }
+    .screen-overlay .so-min {
+        background: rgba(255,255,255,0.15); border: none; color: #fff;
+        width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer;
+    }
+    .screen-overlay.minimized {
+        inset: auto; bottom: 110px; right: 24px; width: 180px; height: 110px;
+        border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+        cursor: pointer;
+    }
+    .screen-overlay.minimized .so-bar { display: none; }
 </style>
 {% endblock %}
 
@@ -65,10 +89,20 @@
     <div style="margin: 16px 0; display: flex; justify-content: center; gap: 16px;">
         <button class="round hidden" id="cb-answer">✅</button>
         <button class="round hidden" id="cb-mute">🎙️</button>
+        <button class="round hidden btn-screen" id="cb-screen" title="Share screen">🖥️</button>
         <button class="round btn-end" id="cb-end">✖</button>
     </div>
 </div>
 
+<div class="screen-overlay hidden" id="screen-overlay">
+    <div class="so-bar">
+        <span id="so-label">Sharing screen</span>
+        <button class="so-min" id="so-min" title="Minimize">—</button>
+    </div>
+    <video id="so-video" autoplay playsinline></video>
+</div>
+
+{{ ice_servers|json_script:"ice-servers-data" }}
 <script src="{% static 'calls/callcenter.js' %}"></script>
 <script>
 (function () {
@@ -79,6 +113,11 @@
     const cbMute   = document.getElementById('cb-mute');
     const cbAnswer = document.getElementById('cb-answer');
     const cbEnd    = document.getElementById('cb-end');
+    const cbScreen = document.getElementById('cb-screen');
+    const soOverlay = document.getElementById('screen-overlay');
+    const soVideo   = document.getElementById('so-video');
+    const soLabel   = document.getElementById('so-label');
+    const soMin     = document.getElementById('so-min');
 
     function withId(tmpl, id) { return tmpl.replace('999999', id); }
     const urlTemplates = {
@@ -86,9 +125,11 @@
         answer: "{% url 'answer_call' 999999 %}",
         end:    "{% url 'end_call' 999999 %}",
     };
+    const iceServers = JSON.parse(document.getElementById('ice-servers-data').textContent);
 
     const cc = new CallCenter({
         side: 'agent',
+        iceServers: iceServers,
         urls: {
             start:    "{% url 'start_call' %}",
             incoming: "{% url 'incoming_calls' %}",
@@ -109,10 +150,18 @@
             if (state === 'calling') cbStatus.textContent = 'Calling…';
             else if (state === 'connecting') cbStatus.textContent = 'Connecting…';
             else if (state === 'reconnecting') cbStatus.textContent = 'Reconnecting…';
-            else if (state === 'active') cbStatus.textContent = '00:00';
-            else if (state === 'ended') {
+            else if (state === 'active') {
+                cbStatus.textContent = '00:00';
+                cbScreen.classList.remove('hidden');
+            } else if (state === 'ended') {
                 cbStatus.textContent = info && info.reason ? info.reason : 'Call ended';
                 setTimeout(() => callbar.classList.add('hidden'), 1500);
+                cbScreen.classList.add('hidden');
+                cbScreen.classList.remove('sharing');
+                cbScreen.textContent = '🖥️';
+                soOverlay.classList.add('hidden');
+                soOverlay.classList.remove('minimized');
+                soVideo.srcObject = null;
             }
         },
         onIncoming: (incoming) => {
@@ -126,6 +175,21 @@
         },
         onTimer: (formatted) => { cbStatus.textContent = formatted; },
         onError: (msg) => { alert(msg); },
+        onLocalScreen: (sharing) => {
+            cbScreen.classList.toggle('sharing', sharing);
+            cbScreen.textContent = sharing ? '🛑' : '🖥️';
+        },
+        onRemoteScreen: (stream) => {
+            if (stream) {
+                soLabel.textContent = (cbWho.textContent || 'Customer') + ' is sharing their screen';
+                soVideo.srcObject = stream;
+                soOverlay.classList.remove('hidden');
+            } else {
+                soOverlay.classList.add('hidden');
+                soOverlay.classList.remove('minimized');
+                soVideo.srcObject = null;
+            }
+        },
     });
 
     cc.startIncomingPolling();
@@ -135,6 +199,14 @@
     });
     cbAnswer.addEventListener('click', () => cc.answer());
     cbEnd.addEventListener('click', () => cc.hangup());
+    cbScreen.addEventListener('click', () => {
+        if (cbScreen.classList.contains('sharing')) cc.stopScreenShare();
+        else cc.startVideoShare();
+    });
+    soMin.addEventListener('click', (e) => { e.stopPropagation(); soOverlay.classList.add('minimized'); });
+    soOverlay.addEventListener('click', () => {
+        if (soOverlay.classList.contains('minimized')) soOverlay.classList.remove('minimized');
+    });
 
     document.getElementById('dial-form').addEventListener('submit', (e) => {
         e.preventDefault();
