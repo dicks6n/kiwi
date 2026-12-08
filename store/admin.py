@@ -61,7 +61,7 @@ class FlightClaimAdmin(admin.ModelAdmin):
     # Readonly fields (system-generated)
     readonly_fields = (
         'claim_id', 'created_at', 'updated_at',
-        'jurisdiction', 'eligible_amount', 'currency_display',
+        'jurisdiction', 'currency_display',
         'eligibility_notes', 'decided_at',
         'route_distance_display', 'claim_summary',
     )
