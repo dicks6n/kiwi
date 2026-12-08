@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -23,7 +24,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-ahw@(v2zyav9rjx$yqhgjer+qfa$xiv7k1d37!q$0w8ylwba3k'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Defaults to False (safe for the live site). To develop locally with
+# full tracebacks, set the environment variable DJANGO_DEBUG=True
+# before running the dev server.
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'
 
 # Allow your PythonAnywhere domain plus your localtunnel/ngrok URL
 ALLOWED_HOSTS = ['kiwisupport.pythonanywhere.com', '192.168.100.74', '127.0.0.1', '.loca.lt']
