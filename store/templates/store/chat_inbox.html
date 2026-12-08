@@ -10,7 +10,14 @@
     .inbox-head { padding: 20px 24px; background: #008b7d; color: #fff; }
     .conv { display: flex; gap: 16px; padding: 16px 24px; border-bottom: 1px solid #f0f0f0; text-decoration: none; color: inherit; }
     .conv.unread { background: #f0fdf4; }
-    .conv .av { width: 48px; height: 48px; border-radius: 50%; background: #e6f5f2; color: #008b7d; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .conv .av { width: 48px; height: 48px; border-radius: 50%; background: #e6f5f2; color: #008b7d; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+    .conv .meta { flex: 1; min-width: 0; }
+    .conv .meta .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .conv .meta .name { font-weight: 700; color: #1a202c; }
+    .conv .meta .time { font-size: 12px; color: #9ca3af; white-space: nowrap; }
+    .conv .meta .preview { font-size: 14px; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .conv .badge { background: #008b7d; color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 2px 8px; align-self: center; }
+    .empty { padding: 48px 24px; text-align: center; color: #9ca3af; }
 </style>
 {% endblock %}
 
@@ -21,4 +28,20 @@
         <div style="flex:1; overflow-y: auto;">
             {% for c in conversations %}
             <a class="conv {% if c.staff_unread %}unread{% endif %}" href="{% url 'chat_staff_thread' c.pk %}">
-                <div class="av">{{ c
+                <div class="av">{{ c.display_name|first|upper }}</div>
+                <div class="meta">
+                    <div class="top">
+                        <span class="name">{{ c.display_name }}</span>
+                        <span class="time">{{ c.last_message_at|date:"M d, H:i" }}</span>
+                    </div>
+                    <div class="preview">{{ c.last_preview }}</div>
+                </div>
+                {% if c.staff_unread %}<span class="badge">{{ c.staff_unread }}</span>{% endif %}
+            </a>
+            {% empty %}
+            <div class="empty">No conversations yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
