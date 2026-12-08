@@ -25,12 +25,12 @@ SECRET_KEY = 'django-insecure-ahw@(v2zyav9rjx$yqhgjer+qfa$xiv7k1d37!q$0w8ylwba3k
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-# Allow your localtunnel/ngrok URL to access the server
-ALLOWED_HOSTS = ['*']
-ALLOWED_HOSTS = ['192.168.100.74', '127.0.0.1','.loca.lt']
+# Allow your PythonAnywhere domain plus your localtunnel/ngrok URL
+ALLOWED_HOSTS = ['kiwisupport.pythonanywhere.com', '192.168.100.74', '127.0.0.1', '.loca.lt']
 
-# Tell Django to trust the HTTPS connection coming from the tunnel
+# Tell Django to trust the HTTPS connection coming from the tunnel and from PythonAnywhere
 CSRF_TRUSTED_ORIGINS = [
+    'https://kiwisupport.pythonanywhere.com',
     'https://dull-houses-guess.loca.lt',
 ]
 
